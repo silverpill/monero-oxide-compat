@@ -11,8 +11,8 @@ A wrapper around [monero-oxide](https://github.com/monero-oxide/monero-oxide) li
 - [ ] `blockdata::transaction`
 - [ ] `consensus::encode::VarInt`
 - [ ] `consensus::encode::consensus_decode_sized_vec`
-- [x] `consensus::encode::deserialize`: partial implementation; can only deserialize into `Block`.
-- [ ] `consensus::encode::deserialize_partial`
+- [x] `consensus::encode::deserialize`: can only deserialize into `Block`.
+- [x] `consensus::encode::deserialize_partial`: can only deserialize into `Block`.
 - [ ] `consensus::encode::serialize`
 - [ ] `consensus::encode::serialize_hex`
 - [x] `cryptonote::hash::Hash`
