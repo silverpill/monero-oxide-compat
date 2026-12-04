@@ -396,11 +396,11 @@ name = "monero-oxide-compat"
 version = "0.1.0"
 dependencies = [
  "curve25519-dalek",
+ "fixed-hash",
  "hex",
  "monero",
  "monero-oxide",
  "monero-wallet",
- "rand",
  "rustc-hex",
  "serde",
  "thiserror",

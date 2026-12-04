@@ -4,8 +4,8 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::str::FromStr;
 
+use fixed_hash::construct_fixed_hash;
 use monero_wallet::address::{MoneroAddress as OxideAddress, Network};
-use rand::{Rng, rngs::OsRng};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as DeserializerError};
 
 use crate::util::key::{KeyPair, PublicKey};
@@ -14,76 +14,9 @@ pub use monero_wallet::address::{AddressError as Error, AddressType};
 
 const PAYMENT_ID_SIZE: usize = 8;
 
-/// Short Payment Id for integrated address, a fixed 8-bytes array.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PaymentId(pub [u8; PAYMENT_ID_SIZE]);
-
-impl PaymentId {
-    pub const fn repeat_byte(byte: u8) -> Self {
-        Self([byte; PAYMENT_ID_SIZE])
-    }
-
-    pub const fn zero() -> Self {
-        Self::repeat_byte(0u8)
-    }
-
-    /// Create a new hash with cryptographically random content.
-    pub fn random() -> Self {
-        // Adapted from fixed-hash crate
-        let mut rng = OsRng;
-        let mut payment_id = Self::zero();
-        for byte in payment_id.0.iter_mut() {
-            *byte = rng.r#gen();
-        }
-        payment_id
-    }
-
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.0
-    }
-}
-
-impl AsRef<[u8]> for PaymentId {
-    fn as_ref(&self) -> &[u8] {
-        self.as_bytes()
-    }
-}
-
-impl AsMut<[u8]> for PaymentId {
-    fn as_mut(&mut self) -> &mut [u8] {
-        &mut self.0
-    }
-}
-
-impl FromStr for PaymentId {
-    type Err = rustc_hex::FromHexError;
-
-    fn from_str(input: &str) -> Result<Self, Self::Err> {
-        let input = input.strip_prefix("0x").unwrap_or(input);
-        let mut iter = rustc_hex::FromHexIter::new(input);
-        let mut result = Self::zero();
-        for byte in result.as_mut() {
-            *byte = iter.next().ok_or(Self::Err::InvalidHexLength)??;
-        }
-        if iter.next().is_some() {
-            return Err(Self::Err::InvalidHexLength);
-        }
-        Ok(result)
-    }
-}
-
-impl fmt::Display for PaymentId {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "0x")?;
-        for i in &self.0[0..2] {
-            write!(f, "{:02x}", i)?;
-        }
-        write!(f, "…")?;
-        for i in &self.0[PAYMENT_ID_SIZE - 2..PAYMENT_ID_SIZE] {
-            write!(f, "{:02x}", i)?;
-        }
-        Ok(())
-    }
+construct_fixed_hash! {
+    /// Short Payment Id for integrated address, a fixed 8-bytes array.
+    pub struct PaymentId(PAYMENT_ID_SIZE);
 }
 
 /// A complete Monero typed address valid for a specific network.
