@@ -10,9 +10,6 @@ pub enum Error {
     /// And I/O error.
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
-    /// Invalid input length
-    #[error("Invalid length")]
-    InvalidLength,
     /// A generic parsing error.
     #[error("Parsing error: {0}")]
     ParseFailed(&'static str),
