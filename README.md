@@ -2,7 +2,9 @@
 
 A wrapper around [monero-oxide](https://github.com/monero-oxide/monero-oxide) library that provides interface similar to [monero-rs](https://github.com/monero-rs/monero-rs) package.
 
-## Current status
+## Implementation notes
+
+### monero-rs
 
 - [x] `blockdata::block::Block`: partial implementation
 - [ ] `blockdata::block::BlockHeader`
@@ -40,3 +42,8 @@ A wrapper around [monero-oxide](https://github.com/monero-oxide/monero-oxide) li
 - [x] `util::key::PublicKey`
 - [x] `util::key::ViewPair`
 - [ ] `util::ringct`
+
+### monero-oxide
+
+- `monero-oxide` is re-exported as `oxide` module.
+- Types that are wrappers around `monero-oxide` types (`Address`, `Block`, ...) have an `as_oxide()` method.
