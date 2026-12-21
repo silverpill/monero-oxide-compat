@@ -35,7 +35,7 @@ fn scalar_to_point(scalar: Scalar) -> Point {
 }
 
 /// A private key, a valid curve25519 scalar.
-#[derive(Clone, Debug, PartialEq, Zeroize, ZeroizeOnDrop)]
+#[derive(Clone, PartialEq, Zeroize, ZeroizeOnDrop)]
 pub struct PrivateKey(pub(crate) Scalar);
 
 impl PrivateKey {
@@ -46,6 +46,15 @@ impl PrivateKey {
             return Err(Error::InvalidLength);
         };
         Ok(Self(scalar))
+    }
+}
+
+impl fmt::Debug for PrivateKey {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("PrivateKey")
+            .field(&format_args!("Scalar([...])"))
+            .finish()
     }
 }
 
@@ -138,6 +147,15 @@ impl From<&KeyPair> for ViewPair {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn private_key_debug() {
+        let key = PrivateKey::from_str(
+            "77916d0cd56ed1920aef6ca56d8a41bac915b68e4c46a589e0956e27a7b77404",
+        )
+        .unwrap();
+        assert_eq!(format!("{:?}", key), "PrivateKey(Scalar([...]))");
+    }
 
     // Copied from monero-rs
     #[test]
