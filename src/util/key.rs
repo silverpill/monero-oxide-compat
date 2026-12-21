@@ -4,6 +4,7 @@ use std::fmt;
 use std::io::Cursor;
 use std::str::FromStr;
 
+use base16ct;
 use curve25519_dalek::constants::ED25519_BASEPOINT_TABLE;
 use monero_wallet::{
     ViewPair as OxideViewPair, ViewPairError,
@@ -25,7 +26,7 @@ pub enum Error {
     InvalidLength,
     /// Hex parsing error.
     #[error("Hex error: {0}")]
-    Hex(#[from] hex::FromHexError),
+    Hex(#[from] base16ct::Error),
 }
 
 // Scalar: private key
@@ -62,7 +63,7 @@ impl FromStr for PrivateKey {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let bytes = hex::decode(s)?;
+        let bytes = base16ct::mixed::decode_vec(s)?;
         Self::from_slice(&bytes[..])
     }
 }
@@ -70,7 +71,7 @@ impl FromStr for PrivateKey {
 impl fmt::Display for PrivateKey {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let c_scalar: curve25519_dalek::Scalar = self.0.into();
-        write!(f, "{}", hex::encode(c_scalar.to_bytes()))
+        write!(f, "{}", base16ct::lower::encode_string(&c_scalar.to_bytes()))
     }
 }
 
@@ -102,14 +103,14 @@ impl PublicKey {
 
 impl fmt::Display for PublicKey {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", hex::encode(self.to_bytes()))
+        write!(f, "{}", base16ct::lower::encode_string(&self.to_bytes()))
     }
 }
 
 impl FromStr for PublicKey {
     type Err = Error;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let bytes = hex::decode(s)?;
+        let bytes = base16ct::mixed::decode_vec(s)?;
         Self::from_slice(&bytes)
     }
 }

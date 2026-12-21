@@ -7,9 +7,9 @@ rust-version = "1.89.0"
 license = "MIT"
 
 [dependencies]
+base16ct = { version = "1", features = ["alloc"] }
 curve25519-dalek = "4"
 fixed-hash = "0.8"
-hex = "0.4"
 monero = { version = "0.22", features = ["serde"] }
 monero-oxide = "0.1.0"
 monero-wallet = "0.2.0"
