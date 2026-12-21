@@ -5,18 +5,86 @@ use std::hash::{Hash, Hasher};
 use std::str::FromStr;
 
 use fixed_hash::construct_fixed_hash;
-use monero_wallet::address::{MoneroAddress as OxideAddress, Network};
+use monero_wallet::address::{
+    AddressType as OxideAddressType, MoneroAddress as OxideAddress, Network,
+};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as DeserializerError};
 
 use crate::util::key::{KeyPair, PublicKey};
 
-pub use monero_wallet::address::{AddressError as Error, AddressType};
+pub use monero_wallet::address::AddressError as Error;
 
 const PAYMENT_ID_SIZE: usize = 8;
 
 construct_fixed_hash! {
     /// Short Payment Id for integrated address, a fixed 8-bytes array.
     pub struct PaymentId(PAYMENT_ID_SIZE);
+}
+
+/// Address type: standard, integrated, or sub-address.
+///
+/// AddressType implements [`Default`] and returns [`AddressType::Standard`].
+#[derive(Default, Debug, PartialEq, Eq, Hash, Clone, Copy)]
+pub enum AddressType {
+    /// Standard address.
+    #[default]
+    Standard,
+    /// Address with a short 8 bytes payment id.
+    Integrated(PaymentId),
+    /// Sub-address.
+    SubAddress,
+    /// Featured address (`monero-oxide` only)
+    Featured {
+        /// If this address is a subaddress.
+        subaddress: bool,
+        /// The payment ID associated with this address.
+        payment_id: Option<PaymentId>,
+        /// If this address is guaranteed.
+        ///
+        /// A guaranteed address is one where any outputs scanned to it are guaranteed to be spendable
+        /// under the hardness of various cryptographic problems (which are assumed hard). This is via
+        /// a modified shared-key derivation which eliminates the burning bug.
+        guaranteed: bool,
+    },
+}
+
+impl AddressType {
+    /// Returns `monero_address::AddressType`
+    pub fn to_oxide(self) -> OxideAddressType {
+        match self {
+            Self::Standard => OxideAddressType::Legacy,
+            Self::Integrated(payment_id) => OxideAddressType::LegacyIntegrated(payment_id.into()),
+            Self::SubAddress => OxideAddressType::Subaddress,
+            Self::Featured {
+                subaddress,
+                payment_id,
+                guaranteed,
+            } => OxideAddressType::Featured {
+                subaddress,
+                payment_id: payment_id.map(|id| id.into()),
+                guaranteed,
+            },
+        }
+    }
+}
+
+impl From<OxideAddressType> for AddressType {
+    fn from(address_type: OxideAddressType) -> Self {
+        match address_type {
+            OxideAddressType::Legacy => Self::Standard,
+            OxideAddressType::LegacyIntegrated(bytes) => Self::Integrated(bytes.into()),
+            OxideAddressType::Subaddress => Self::SubAddress,
+            OxideAddressType::Featured {
+                subaddress,
+                payment_id,
+                guaranteed,
+            } => Self::Featured {
+                subaddress,
+                payment_id: payment_id.map(PaymentId),
+                guaranteed,
+            },
+        }
+    }
 }
 
 /// A complete Monero typed address valid for a specific network.
@@ -28,7 +96,7 @@ impl Address {
     pub fn standard(network: Network, public_spend: PublicKey, public_view: PublicKey) -> Self {
         let oxide_address = OxideAddress::new(
             network,
-            AddressType::Legacy, // Standard
+            OxideAddressType::Legacy, // Standard
             public_spend.0,
             public_view.0,
         );
@@ -44,7 +112,7 @@ impl Address {
     ) -> Address {
         let oxide_address = OxideAddress::new(
             network,
-            AddressType::LegacyIntegrated(payment_id.0),
+            OxideAddressType::LegacyIntegrated(payment_id.0),
             public_spend.0,
             public_view.0,
         );
@@ -63,8 +131,9 @@ impl Address {
         self.0.network()
     }
 
-    pub fn addr_type(&self) -> &AddressType {
-        self.0.kind()
+    /// Returns address type
+    pub fn addr_type(&self) -> AddressType {
+        AddressType::from(*self.0.kind())
     }
 
     pub fn public_spend(&self) -> PublicKey {
@@ -133,6 +202,14 @@ mod test {
         let hex = "2d0ad2566627b50c";
         let hash = PaymentId::from_str(hex).unwrap();
         assert!(hash.to_string().starts_with("0x2d0a"));
+    }
+
+    #[test]
+    fn address_type_conversion() {
+        let standard = AddressType::Standard;
+        assert_eq!(AddressType::from(standard.to_oxide()), standard);
+        let integrated = AddressType::Integrated(PaymentId::zero());
+        assert_eq!(AddressType::from(integrated.to_oxide()), integrated);
     }
 
     // Copied from monero-rs

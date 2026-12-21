@@ -32,10 +32,7 @@ A wrapper around [monero-oxide](https://github.com/monero-oxide/monero-oxide) li
   - `network()`, `addr_type()`, `public_spend()` and `public_view()` are methods, not struct fields.
 - [x] `util::address::PaymentId`
 - [x] `util::address::AddressType`
-  - Replaced with `monero_address::AddressType`:
-    - Replaced `Standard` with `Legacy`.
-    - Replaced `Integrated(PaymentId)` with `LegacyIntegrated([u8; 8])`.
-    - Added `Featured`.
+  - Added `Featured`.
 - [x] `util::amount`
 - [x] `util::key::KeyPair`
 - [x] `util::key::PrivateKey`: does not implement `Copy` anymore
